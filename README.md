@@ -1,56 +1,65 @@
-# Welcome to your Expo app 👋
+# SHISA
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+SHISA is a premium South African flame-grill restaurant ordering product built with Expo, React Native, Expo Router and Supabase.
 
-## Get started
+## Features implemented
 
-1. Install dependencies
+- Guest menu browsing and search
+- Food detail and cart lines
+- Persisted cart with quantity merging and removal
+- Fulfilment selection in checkout
+- Supabase authentication and customer profile
+- Server-side order creation with database pricing
+- Customer order history
+- Protected responsive admin overview, order management, kitchen display, menu CRUD, promotions and settings
+- Real order analytics
+- Light and dark themes
 
-   ```bash
-   npm install
-   ```
-
-2. Start the app
-
-   ```bash
-   npx expo start
-   ```
-
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
+## Run locally
 
 ```bash
-npm run reset-project
+npx expo start
+npx expo start --clear --web
+npx expo start --tunnel
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+## Supabase setup
 
-### Other setup steps
+1. Copy `.env.example` to `.env`.
+2. Set `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_KEY`.
+3. Run the SQL migrations in this order in the Supabase SQL editor:
+   - `supabase/migrations/001_schema.sql`
+   - `supabase/migrations/002_rls.sql`
+   - `supabase/migrations/003_seed.sql`
+   - `supabase/migrations/004_place_order.sql`
+4. Bootstrap the one owner account with a controlled SQL insert into `public.user_roles` after the account exists.
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+Never add a service-role key or secret provider key to the app environment.
 
-## Learn more
+## Database architecture
 
-To learn more about developing your project with Expo, look at the following resources:
+Core tables include profiles, user roles, categories, menu items, customisation groups and options, option dependencies, favourites, orders, order snapshots, status history, payments, promotions and restaurant settings. Customer data is protected with row-level security. Menu creation and order management require `public.is_admin()`.
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+## Navigation
 
-## Join the community
+- Customer: Home, Menu, Orders and Profile
+- Admin: Overview, Orders, Kitchen, Menu, Promotions, Analytics and Settings
+- Admin web route: `/admin`
 
-Join our community of developers creating universal apps.
+## Design plan
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+SHISA uses Archivo for display/headings and DM Sans for body copy. The visual system combines warm cream surfaces, ember red actions, saffron accents and an editorial kitchen composition. Shared tokens live in `src/theme/tokens.ts`; customer and admin presentation remains separate.
+
+## Submission verification backlog
+
+- Registration/login and profile updates
+- Guest favourites merge
+- Customisation limits and option dependencies
+- Guest checkout restore
+- Test payment states
+- Repricing and discount validation
+- Order persistence and realtime status
+- Admin role enforcement
+- Menu CRUD and image uploads
+- Kitchen workflow
+- Responsive admin
