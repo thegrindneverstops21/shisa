@@ -1,14 +1,16 @@
 import { useRouter } from "expo-router";
+import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { Screen } from "@/components/ui/Screen";
 import { PrimaryButton } from "@/components/ui/PrimaryButton";
-import { useCartStore } from "@/features/cart/cartStore";
+import { MAX_CART_LINE_QUANTITY, useCartStore } from "@/features/cart/cartStore";
 import { formatCents } from "@/lib/format";
 import { useTheme } from "@/theme/ThemeProvider";
 
 export default function CartScreen() {
   const router = useRouter();
-  const { lines, setQuantity, remove, clear } = useCartStore();
+  const { lines, lastRemoved, setQuantity, remove, undoRemove, clear } = useCartStore();
+  const [undoError, setUndoError] = useState("");
   const { mode, theme } = useTheme();
   const colors = theme.colors[mode];
   const subtotal = lines.reduce(
@@ -22,6 +24,10 @@ export default function CartScreen() {
         line.quantity,
     0,
   );
+  const handleUndo = () => {
+    if (!undoRemove()) setUndoError("That item can’t be restored above the quantity limit.");
+    else setUndoError("");
+  };
 
   return (
     <Screen>
@@ -49,6 +55,15 @@ export default function CartScreen() {
           />
         </View>
       )}
+      {lastRemoved && (
+        <View style={{ flexDirection: "row", alignItems: "center", gap: theme.spacing.md }}>
+          <Text style={{ flex: 1, color: colors.textMuted }}>{lastRemoved.line.item.name} removed.</Text>
+          <Pressable accessibilityRole="button" onPress={handleUndo}>
+            <Text style={{ color: colors.primary, fontFamily: "DMSans_600SemiBold" }}>Undo</Text>
+          </Pressable>
+        </View>
+      )}
+      {undoError ? <Text style={{ color: colors.danger }}>{undoError}</Text> : null}
       {lines.map((line) => (
         <View
           key={line.key}
@@ -138,6 +153,9 @@ export default function CartScreen() {
               {line.quantity}
             </Text>
             <Pressable
+              disabled={line.quantity >= MAX_CART_LINE_QUANTITY}
+              accessibilityRole="button"
+              accessibilityLabel={`Increase ${line.item.name} quantity`}
               onPress={() => setQuantity(line.key, line.quantity + 1)}
               style={{
                 width: 44,
@@ -146,6 +164,7 @@ export default function CartScreen() {
                 backgroundColor: colors.accent,
                 alignItems: "center",
                 justifyContent: "center",
+                opacity: line.quantity >= MAX_CART_LINE_QUANTITY ? 0.5 : 1,
               }}
             >
               <Text
@@ -155,8 +174,18 @@ export default function CartScreen() {
               </Text>
             </Pressable>
             <Pressable
-              onPress={() => remove(line.key)}
+              accessibilityRole="button"
+              accessibilityLabel={`Edit ${line.item.name}`}
+              onPress={() => router.push({ pathname: "/food/[id]", params: { id: line.item.id, editKey: line.key } })}
               style={{ marginLeft: "auto" }}
+            >
+              <Text style={{ color: colors.primary, fontFamily: "DMSans_600SemiBold" }}>Edit</Text>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Remove ${line.item.name}`}
+              onPress={() => remove(line.key)}
+              style={{ marginLeft: theme.spacing.sm }}
             >
               <Text
                 style={{
