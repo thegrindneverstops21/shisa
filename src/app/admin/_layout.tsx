@@ -10,23 +10,37 @@ export default function AdminLayout() {
   const router = useRouter();
   const { mode, theme } = useTheme();
   const colors = theme.colors[mode];
-  const [admin, setAdmin] = useState<boolean | null>(null);
+  const [adminCheck, setAdminCheck] = useState<{
+    userId: string;
+    isAdmin: boolean;
+  } | null>(null);
+  const userId = session?.user.id;
+  const admin = userId
+    ? adminCheck?.userId === userId
+      ? adminCheck.isAdmin
+      : null
+    : false;
 
   useEffect(() => {
     if (loading) return;
-    if (!session || !isSupabaseConfigured) {
-      setAdmin(false);
-      return;
-    }
+    if (!userId || !isSupabaseConfigured) return;
+    let active = true;
     supabase
       .from("user_roles")
       .select("role")
-      .eq("user_id", session.user.id)
+      .eq("user_id", userId)
       .maybeSingle()
-      .then(({ data }) => setAdmin(data?.role === "admin"));
-  }, [session, loading]);
+      .then(({ data, error }) => {
+        if (active) {
+          setAdminCheck({ userId, isAdmin: !error && data?.role === "admin" });
+        }
+      });
+    return () => {
+      active = false;
+    };
+  }, [userId, loading]);
 
-  if (loading || admin === null) {
+  if (loading || (userId && isSupabaseConfigured && admin === null)) {
     return (
       <View
         style={{
