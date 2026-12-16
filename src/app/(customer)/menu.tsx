@@ -1,44 +1,45 @@
-import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { Pressable, Text, TextInput, View } from "react-native";
-import { useRouter } from "expo-router";
 import { Screen } from "@/components/ui/Screen";
+import { MenuItemCard } from "@/components/menu/MenuItemCard";
 import { getMenuItems } from "@/features/menu/menuService";
-import { formatCents } from "@/lib/format";
 import { useTheme } from "@/theme/ThemeProvider";
 
 export default function MenuScreen() {
   const [search, setSearch] = useState("");
-  const router = useRouter();
+  const [categorySlug, setCategorySlug] = useState<string | null>(null);
   const { mode, theme } = useTheme();
   const colors = theme.colors[mode];
   const menu = useQuery({ queryKey: ["menu"], queryFn: getMenuItems });
+  const categories = useMemo(() => {
+    const unique = new Map<string, string>();
+    menu.data?.forEach((item) => {
+      if (item.category) unique.set(item.category.slug, item.category.name);
+    });
+    return [...unique.entries()].map(([slug, name]) => ({ slug, name }));
+  }, [menu.data]);
   const filtered = useMemo(() => {
-    const term = search.trim().toLowerCase();
-    return (menu.data || []).filter(
-      (item) =>
-        !term ||
-        item.name.toLowerCase().includes(term) ||
-        item.description.toLowerCase().includes(term),
-    );
-  }, [menu.data, search]);
+    const term = search.trim().toLocaleLowerCase();
+    return (menu.data || []).filter((item) => {
+      const matchesCategory = !categorySlug || item.category?.slug === categorySlug;
+      const searchable = [item.name, item.description, item.category?.name || "", ...item.ingredients];
+      const matchesSearch = !term || searchable.some((value) => value.toLocaleLowerCase().includes(term));
+      return matchesCategory && matchesSearch;
+    });
+  }, [categorySlug, menu.data, search]);
 
   return (
     <Screen>
-      <Text
-        style={{
-          color: colors.text,
-          fontFamily: "Archivo_700Bold",
-          fontSize: 30,
-        }}
-      >
+      <Text style={{ color: colors.text, fontFamily: "Archivo_700Bold", fontSize: 30 }}>
         The menu
       </Text>
       <TextInput
         value={search}
         onChangeText={setSearch}
-        placeholder="Search SHISA"
+        placeholder="Search dishes or ingredients"
         placeholderTextColor={colors.textMuted}
+        accessibilityLabel="Search menu"
         style={{
           backgroundColor: colors.surface,
           borderColor: colors.border,
@@ -50,65 +51,55 @@ export default function MenuScreen() {
           fontFamily: "DMSans_400Regular",
         }}
       />
-      {menu.isLoading && (
-        <Text style={{ color: colors.textMuted }}>Loading menu...</Text>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: theme.spacing.sm }}>
+        <CategoryChip label="All" active={!categorySlug} onPress={() => setCategorySlug(null)} />
+        {categories.map((category) => (
+          <CategoryChip
+            key={category.slug}
+            label={category.name}
+            active={categorySlug === category.slug}
+            onPress={() => setCategorySlug(category.slug)}
+          />
+        ))}
+      </View>
+      {menu.isLoading && <Text style={{ color: colors.textMuted }}>Loading menu...</Text>}
+      {menu.isError && <Text style={{ color: colors.danger }}>Could not load the menu.</Text>}
+      {!menu.isLoading && !menu.isError && filtered.length === 0 && (
+        <Text style={{ color: colors.textMuted }}>No dishes match those filters.</Text>
       )}
-      {menu.isError && (
-        <Text style={{ color: colors.danger }}>Could not load the menu.</Text>
-      )}
-      {!menu.isLoading && filtered.length === 0 && (
-        <Text style={{ color: colors.textMuted }}>
-          No dishes match that search.
-        </Text>
-      )}
-      {filtered.map((item) => (
-        <Pressable
-          key={item.id}
-          onPress={() =>
-            router.push({ pathname: "/food/[id]", params: { id: item.id } })
-          }
-          style={{
-            backgroundColor: colors.surface,
-            borderRadius: theme.radius.lg,
-            padding: theme.spacing.lg,
-            gap: theme.spacing.sm,
-            ...theme.shadow.card,
-          }}
-        >
-          <View
-            style={{
-              flexDirection: "row",
-              justifyContent: "space-between",
-              gap: theme.spacing.md,
-            }}
-          >
-            <Text
-              style={{
-                flex: 1,
-                color: colors.text,
-                fontFamily: "Archivo_600SemiBold",
-                fontSize: 18,
-              }}
-            >
-              {item.name}
-            </Text>
-            <Text
-              style={{
-                color: colors.primary,
-                fontFamily: "DMSans_600SemiBold",
-              }}
-            >
-              {formatCents(item.price_cents)}
-            </Text>
-          </View>
-          <Text
-            numberOfLines={2}
-            style={{ color: colors.textMuted, fontFamily: "DMSans_400Regular" }}
-          >
-            {item.description}
-          </Text>
-        </Pressable>
-      ))}
+      {filtered.map((item) => <MenuItemCard key={item.id} item={item} />)}
     </Screen>
+  );
+}
+
+function CategoryChip({
+  label,
+  active,
+  onPress,
+}: {
+  label: string;
+  active: boolean;
+  onPress: () => void;
+}) {
+  const { mode, theme } = useTheme();
+  const colors = theme.colors[mode];
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ selected: active }}
+      onPress={onPress}
+      style={{
+        backgroundColor: active ? colors.primary : colors.surface,
+        borderColor: active ? colors.primary : colors.border,
+        borderWidth: 1,
+        borderRadius: theme.radius.pill,
+        paddingHorizontal: theme.spacing.lg,
+        paddingVertical: theme.spacing.sm,
+      }}
+    >
+      <Text style={{ color: active ? colors.primaryText : colors.text, fontFamily: "DMSans_600SemiBold" }}>
+        {label}
+      </Text>
+    </Pressable>
   );
 }
