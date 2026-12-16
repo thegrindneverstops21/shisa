@@ -1,3 +1,4 @@
+import "../../global.css";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   Archivo_600SemiBold,
@@ -12,6 +13,7 @@ import { Stack } from "expo-router";
 import { ActivityIndicator, View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { AuthProvider } from "@/features/auth/AuthProvider";
+import { FavoritesSync } from "@/features/favorites/FavoritesSync";
 import { ThemeProvider } from "@/theme/ThemeProvider";
 import { tokens } from "@/theme/tokens";
 
@@ -47,6 +49,7 @@ export default function RootLayout() {
       <ThemeProvider>
         <AuthProvider>
           <QueryClientProvider client={queryClient}>
+            <FavoritesSync />
             <Stack screenOptions={{ headerShown: false }} />
           </QueryClientProvider>
         </AuthProvider>
