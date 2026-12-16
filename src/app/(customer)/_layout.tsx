@@ -1,5 +1,5 @@
 import { Tabs, useRouter } from "expo-router";
-import { ShoppingBag, Home, ListFilter, UserRound } from "lucide-react-native";
+import { ShoppingBag, Home, ListFilter, UserRound, Heart } from "lucide-react-native";
 import { Pressable, Text, View } from "react-native";
 import { useCartStore } from "@/features/cart/cartStore";
 import { useTheme } from "@/theme/ThemeProvider";
@@ -43,6 +43,13 @@ export default function CustomerLayout() {
           options={{
             title: "Orders",
             tabBarIcon: ({ color }) => <ShoppingBag color={color} />,
+          }}
+        />
+        <Tabs.Screen
+          name="favorites"
+          options={{
+            title: "Favourites",
+            tabBarIcon: ({ color }) => <Heart color={color} />,
           }}
         />
         <Tabs.Screen
