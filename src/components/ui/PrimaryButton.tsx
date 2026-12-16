@@ -13,13 +13,12 @@ export function PrimaryButton({ label, onPress, disabled = false }: PrimaryButto
 
   return (
     <Pressable
+      className="items-center justify-center"
       accessibilityRole="button"
       disabled={disabled}
       onPress={onPress}
       style={{
         minHeight: 52,
-        alignItems: "center",
-        justifyContent: "center",
         borderRadius: theme.radius.md,
         backgroundColor: disabled ? colors.border : colors.primary,
         paddingHorizontal: theme.spacing.xl,
