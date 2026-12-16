@@ -12,6 +12,7 @@ export type MenuItem = {
   price_cents: number;
   image_path: string | null;
   is_available: boolean;
+  is_featured: boolean;
   category_id: string | null;
   category?: Category | null;
 };
@@ -31,6 +32,7 @@ export type CustomizationOption = {
   name: string;
   price_cents: number;
   is_available: boolean;
+  depends_on_option_ids?: string[];
 };
 
 export type CustomizationGroup = {
