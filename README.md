@@ -12,10 +12,13 @@ SHISA is a premium South African flame-grill restaurant ordering product built w
 - Cart revalidation against current menu availability and customisation rules
 - Persisted checkout progress, promotion entry and saved test payment methods
 - Server-priced order review with retry-safe test payment processing
-- Supabase authentication and customer profile
+- Registration with validated account details and email-confirmation messaging
+- Customer profile, email update, saved addresses, saved payment method list and theme preference
 - Server-side order creation with database pricing
 - Test payment success and failure flow
-- Customer order history with live order and payment status refresh
+- Active orders and history, order detail snapshots and status timeline
+- Reorder from history using current availability, customization rules and prices
+- Order updates through Supabase Realtime with a polling fallback
 - Protected admin overview, transition-aware order management, and live kitchen display
 - Menu editing with categories, ingredients, featured status, customisation groups, option prices and dependencies
 - Configurable fulfilment settings, promotions and paid-order analytics
@@ -73,6 +76,8 @@ SHISA uses Archivo for display/headings and DM Sans for body copy. The visual sy
 ## Submission verification backlog
 
 - Registration/login and profile updates
+- Email confirmation and email change confirmation
+- Saved address selection/removal and saved payment method display
 - Guest favourites merge
 - Customisation limits and option dependencies
 - Guest checkout restore
@@ -81,6 +86,7 @@ SHISA uses Archivo for display/headings and DM Sans for body copy. The visual sy
 - SQL order validation cases in `supabase/tests/place_order.sql` (run after migrations and seed)
 - Repricing and discount validation
 - Order persistence and realtime status
+- Active/history grouping, detail snapshots, timeline, and reorder price/availability changes
 - Admin role enforcement
 - Menu CRUD and image uploads
 - Kitchen workflow

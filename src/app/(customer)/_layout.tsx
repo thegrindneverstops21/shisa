@@ -65,6 +65,7 @@ export default function CustomerLayout() {
             tabBarIcon: ({ color }) => <UserRound color={color} />,
           }}
         />
+        <Tabs.Screen name="order" options={{ href: null }} />
       </Tabs>
       {count > 0 && (
         <Pressable
