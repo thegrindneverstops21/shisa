@@ -22,6 +22,7 @@
     "node_modules",
     "example",
     "dist",
-    ".expo"
+    ".expo",
+    "supabase/functions"
   ]
 }

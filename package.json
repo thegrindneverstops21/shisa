@@ -54,7 +54,7 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "lint": "expo lint",
-    "seed:menu-images": "node ./scripts/seed-menu-images.mjs"
+    "seed:menu-images": "node --env-file=.env.assets.local ./scripts/seed-menu-images.mjs"
   },
   "private": true
 }
