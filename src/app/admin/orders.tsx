@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { supabase } from "@/lib/supabase";
 import { formatCents } from "@/lib/format";
@@ -24,7 +24,7 @@ export default function AdminOrders() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("orders")
-        .select("id,order_number,customer_id,status,payment_status,fulfilment,total_cents,placed_at")
+        .select("id,order_number,customer_id,status,payment_status,fulfilment,total_cents,placed_at,order_items(item_name_snapshot,quantity)")
         .order("placed_at", { ascending: false });
       if (error) throw error;
       return data || [];
@@ -41,12 +41,19 @@ export default function AdminOrders() {
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["admin-orders"] }),
   });
+  useEffect(() => {
+    const channel = supabase.channel("admin-orders-live").on("postgres_changes", {
+      event: "*", schema: "public", table: "orders",
+    }, () => { void queryClient.invalidateQueries({ queryKey: ["admin-orders"] }); }).subscribe();
+    return () => { void supabase.removeChannel(channel); };
+  }, [queryClient]);
 
   return (
     <ScrollView contentContainerStyle={{ gap: theme.spacing.lg }}>
       <Text style={{ color: colors.text, fontFamily: "Archivo_700Bold", fontSize: 32 }}>Orders</Text>
       {orders.isLoading && <Text style={{ color: colors.textMuted }}>Loading orders...</Text>}
       {orders.isError && <Text style={{ color: colors.danger }}>Could not load orders.</Text>}
+      {updateStatus.isError && <Text style={{ color: colors.danger }}>Could not update the order. Check its next valid status and include a reason for cancellation or rejection.</Text>}
       {orders.data?.map((order) => (
         <View key={order.id} style={{ backgroundColor: colors.surface, borderRadius: theme.radius.lg, borderWidth: 1, borderColor: colors.border, padding: theme.spacing.lg, gap: theme.spacing.md }}>
           <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
@@ -54,6 +61,9 @@ export default function AdminOrders() {
             <Text style={{ color: colors.primary, fontFamily: "DMSans_600SemiBold" }}>{formatCents(order.total_cents)}</Text>
           </View>
           <Text style={{ color: colors.textMuted }}>{order.fulfilment} · {order.payment_status} · {order.status}</Text>
+          {order.order_items?.map((item, index) => (
+            <Text key={`${order.id}-item-${index}`} style={{ color: colors.textMuted }}>{item.quantity} × {item.item_name_snapshot}</Text>
+          ))}
           {nextStatuses(order.status, order.fulfilment).some((status) => status === "cancelled" || status === "rejected") && (
             <TextInput
               value={reasons[order.id] || ""}

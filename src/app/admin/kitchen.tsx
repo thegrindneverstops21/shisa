@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import { supabase } from "@/lib/supabase";
 import { useTheme } from "@/theme/ThemeProvider";
@@ -22,7 +23,7 @@ export default function KitchenDisplay() {
       const { data, error } = await supabase
         .from("orders")
         .select(
-          "id,order_number,fulfilment,status,placed_at,special_instructions",
+          "id,order_number,fulfilment,status,placed_at,special_instructions,order_items(item_name_snapshot,quantity,instructions_snapshot,order_item_options(option_name_snapshot))",
         )
         .in("status", ["placed", "accepted", "preparing", "ready", "out_for_delivery"])
         .order("placed_at");
@@ -41,6 +42,12 @@ export default function KitchenDisplay() {
     onSuccess: () =>
       queryClient.invalidateQueries({ queryKey: ["kitchen-orders"] }),
   });
+  useEffect(() => {
+    const channel = supabase.channel("admin-kitchen-live").on("postgres_changes", {
+      event: "*", schema: "public", table: "orders",
+    }, () => { void queryClient.invalidateQueries({ queryKey: ["kitchen-orders"] }); }).subscribe();
+    return () => { void supabase.removeChannel(channel); };
+  }, [queryClient]);
 
   return (
     <ScrollView
@@ -68,6 +75,7 @@ export default function KitchenDisplay() {
             Could not load kitchen tickets.
           </Text>
         )}
+        {updateStatus.isError && <Text style={{ color: colors.danger }}>Could not advance this ticket.</Text>}
       </View>
       {orders.data?.map((order) => (
         <View
@@ -99,6 +107,13 @@ export default function KitchenDisplay() {
               {order.special_instructions}
             </Text>
           ) : null}
+          {order.order_items?.map((item, index) => (
+            <View key={`${order.id}-item-${index}`} style={{ borderTopWidth: 1, borderTopColor: colors.border, paddingTop: theme.spacing.sm, gap: theme.spacing.xs }}>
+              <Text style={{ color: colors.text, fontFamily: "DMSans_600SemiBold" }}>{item.quantity} × {item.item_name_snapshot}</Text>
+              {item.order_item_options?.map((option, optionIndex) => <Text key={`${order.id}-option-${index}-${optionIndex}`} style={{ color: colors.textMuted }}>+ {option.option_name_snapshot}</Text>)}
+              {item.instructions_snapshot ? <Text style={{ color: colors.danger }}>{item.instructions_snapshot}</Text> : null}
+            </View>
+          ))}
           {nextKitchenStatus(order.status, order.fulfilment) && <Pressable
             disabled={updateStatus.isPending}
             onPress={() => {
