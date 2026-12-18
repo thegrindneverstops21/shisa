@@ -10,12 +10,13 @@ import {
   DMSans_600SemiBold,
 } from "@expo-google-fonts/dm-sans";
 import { Stack } from "expo-router";
-import { ActivityIndicator, View } from "react-native";
+import { ActivityIndicator, Text, View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { AuthProvider } from "@/features/auth/AuthProvider";
 import { FavoritesSync } from "@/features/favorites/FavoritesSync";
 import { ThemeProvider } from "@/theme/ThemeProvider";
 import { tokens } from "@/theme/tokens";
+import { isSupabaseConfigured } from "@/lib/supabase";
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: 1, staleTime: 30_000 } },
@@ -28,6 +29,13 @@ export default function RootLayout() {
     DMSans_400Regular,
     DMSans_600SemiBold,
   });
+
+  if (!isSupabaseConfigured) {
+    return <View style={{ flex: 1, justifyContent: "center", padding: tokens.spacing.xl, backgroundColor: tokens.colors.light.background }}>
+      <Text style={{ color: tokens.colors.light.text, fontFamily: tokens.typography.display, fontSize: tokens.spacing.xl }}>SHISA configuration required</Text>
+      <Text style={{ color: tokens.colors.light.textMuted }}>Set EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_KEY in the app environment, then restart.</Text>
+    </View>;
+  }
 
   if (!fontsLoaded) {
     return (

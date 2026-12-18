@@ -13,15 +13,23 @@ const ssrStorage: SupportedStorage = {
 };
 const storage: SupportedStorage =
   typeof window === "undefined" ? ssrStorage : AsyncStorage;
-export const supabase = createClient(
-  url || "https://placeholder.supabase.co",
-  key || "placeholder-key",
-  {
+function makeClient() {
+  if (!url || !key) throw new Error("Supabase configuration is missing.");
+  return createClient(url, key, {
     auth: {
       storage,
       autoRefreshToken: true,
       persistSession: true,
       detectSessionInUrl: false,
     },
+  });
+}
+
+let client: ReturnType<typeof makeClient> | undefined;
+export const supabase = new Proxy({} as ReturnType<typeof makeClient>, {
+  get(_target, property) {
+    client ||= makeClient();
+    const value: unknown = Reflect.get(client, property);
+    return typeof value === "function" ? value.bind(client) : value;
   },
-);
+});

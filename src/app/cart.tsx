@@ -5,7 +5,9 @@ import { Screen } from "@/components/ui/Screen";
 import { PrimaryButton } from "@/components/ui/PrimaryButton";
 import { MAX_CART_LINE_QUANTITY, useCartStore } from "@/features/cart/cartStore";
 import { useCartValidation } from "@/features/cart/useCartValidation";
-import { cartSubtotalCents } from "@/features/cart/cartPricing";
+import { cartLineTotalCents, cartSubtotalCents } from "@/features/cart/cartPricing";
+import { AnimatedSection } from "@/components/ui/AnimatedSection";
+import { Card, EmptyState } from "@/components/ui/Primitives";
 import { formatCents } from "@/lib/format";
 import { useTheme } from "@/theme/ThemeProvider";
 
@@ -44,7 +46,7 @@ export default function CartScreen() {
             gap: theme.spacing.md,
           }}
         >
-          <Text style={{ color: colors.textMuted }}>Nothing sizzling yet.</Text>
+          <EmptyState message="Nothing sizzling yet." />
           <PrimaryButton
             label="Browse menu"
             onPress={() => router.push("/(customer)/menu")}
@@ -65,15 +67,8 @@ export default function CartScreen() {
       {!locked && validation.isError && <Text style={{ color: colors.danger }}>Could not verify the cart. Try again before checkout.</Text>}
       {!locked && !validation.isFetching && !validation.isError && !validation.data && lines.length > 0 && <Text style={{ color: colors.danger }}>Connect to SHISA to verify current menu prices.</Text>}
       {lines.map((line) => (
-        <View
-          key={line.key}
-          style={{
-            backgroundColor: colors.surface,
-            borderRadius: theme.radius.lg,
-            padding: theme.spacing.lg,
-            gap: theme.spacing.md,
-          }}
-        >
+        <AnimatedSection key={line.key}>
+        <Card>
           <View
             style={{ flexDirection: "row", justifyContent: "space-between" }}
           >
@@ -93,14 +88,7 @@ export default function CartScreen() {
                 fontFamily: "DMSans_600SemiBold",
               }}
             >
-              {formatCents(
-                (line.item.price_cents +
-                  (line.options || []).reduce(
-                    (sum, option) => sum + option.price_cents,
-                    0,
-                  )) *
-                  line.quantity,
-              )}
+              {formatCents(cartLineTotalCents(line))}
             </Text>
           </View>
           {(line.options || []).length > 0 && (
@@ -203,7 +191,8 @@ export default function CartScreen() {
               </Text>
             </Pressable>
           </View>
-        </View>
+        </Card>
+        </AnimatedSection>
       ))}
       {lines.length > 0 && (
         <>

@@ -3,6 +3,7 @@ import { Pressable, Text, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Screen } from "@/components/ui/Screen";
+import { AnimatedSection } from "@/components/ui/AnimatedSection";
 import { PrimaryButton } from "@/components/ui/PrimaryButton";
 import { useAuth } from "@/features/auth/AuthProvider";
 import { getCustomerOrderDetail, reorder } from "@/features/orders/customerOrderService";
@@ -57,7 +58,7 @@ export default function OrderDetailScreen() {
     </View>)}
     <Text style={rowTotalStyle(theme, colors.text)}>Total · {formatCents(order.total_cents)}</Text>
     <Text style={sectionStyle(theme, colors.text)}>Status timeline</Text>
-    {history.map((entry) => <View key={entry.id} style={cardStyle(theme, colors.surface, colors.border)}><Text style={{ color: colors.text, fontFamily: theme.typography.heading }}>{label(entry.to_status)}</Text><Text style={{ color: colors.textMuted }}>{formatDate(entry.changed_at)}{entry.from_status ? ` · from ${label(entry.from_status)}` : ""}</Text>{entry.reason ? <Text style={{ color: colors.textMuted }}>Reason: {entry.reason}</Text> : null}</View>)}
+    {history.map((entry) => <AnimatedSection key={entry.id} expressive><View style={cardStyle(theme, colors.surface, colors.border)}><Text style={{ color: colors.text, fontFamily: theme.typography.heading }}>{label(entry.to_status)}</Text><Text style={{ color: colors.textMuted }}>{formatDate(entry.changed_at)}{entry.from_status ? ` · from ${label(entry.from_status)}` : ""}</Text>{entry.reason ? <Text style={{ color: colors.textMuted }}>Reason: {entry.reason}</Text> : null}</View></AnimatedSection>)}
     {notice ? <Text style={{ color: colors.textMuted }}>{notice}</Text> : null}
     <PrimaryButton label={repeat.isPending ? "Checking menu…" : "Reorder"} onPress={() => repeat.mutate()} disabled={repeat.isPending} />
     <PrimaryButton label="View cart" onPress={() => router.push("/cart")} />

@@ -1,16 +1,16 @@
 import { supabase, isSupabaseConfigured } from "@/lib/supabase";
 import type { CustomizationGroup, MenuItem } from "@/lib/types";
 import { customizationGroupRowSchema, menuItemRowSchema, optionDependencyRowSchema } from "./menuSchemas";
-import { menuSeed } from "./menuSeed";
 
 type CustomizationGroupRow = ReturnType<typeof customizationGroupRowSchema.parse>;
 type OptionDependencyRow = ReturnType<typeof optionDependencyRowSchema.parse>;
 
 export async function getMenuItems(): Promise<MenuItem[]> {
-  if (!isSupabaseConfigured) return menuSeed;
+  if (!isSupabaseConfigured) throw new Error("Supabase configuration is missing.");
   const { data, error } = await supabase
     .from("menu_items")
     .select("id,name,description,ingredients,price_cents,image_path,is_available,is_featured,category_id,categories(id,name,slug)")
+    .eq("is_archived", false)
     .order("sort_order");
   if (error) throw error;
   const rows = menuItemRowSchema.array().parse(data || []);

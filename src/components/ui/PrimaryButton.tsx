@@ -1,5 +1,4 @@
-import { Pressable, Text } from "react-native";
-import { useTheme } from "@/theme/ThemeProvider";
+import { Button } from "./Primitives";
 
 type PrimaryButtonProps = {
   label: string;
@@ -8,24 +7,5 @@ type PrimaryButtonProps = {
 };
 
 export function PrimaryButton({ label, onPress, disabled = false }: PrimaryButtonProps) {
-  const { mode, theme } = useTheme();
-  const colors = theme.colors[mode];
-
-  return (
-    <Pressable
-      className="items-center justify-center"
-      accessibilityRole="button"
-      disabled={disabled}
-      onPress={onPress}
-      style={{
-        minHeight: 52,
-        borderRadius: theme.radius.md,
-        backgroundColor: disabled ? colors.border : colors.primary,
-        paddingHorizontal: theme.spacing.xl,
-        opacity: disabled ? 0.72 : 1,
-      }}
-    >
-      <Text style={{ color: colors.primaryText, fontFamily: "DMSans_600SemiBold", fontSize: 16 }}>{label}</Text>
-    </Pressable>
-  );
+  return <Button label={label} onPress={onPress} disabled={disabled} />;
 }

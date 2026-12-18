@@ -48,7 +48,8 @@ export const tokens = {
   typography: {
     display: "Archivo_700Bold",
     heading: "Archivo_600SemiBold",
-    body: "DM Sans",
+    body: "DMSans_400Regular",
+    semibold: "DMSans_600SemiBold",
   },
   shadow: {
     card: {

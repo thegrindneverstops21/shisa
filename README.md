@@ -35,6 +35,28 @@ npx expo start --clear --web
 npx expo start --tunnel
 ```
 
+Copy `.env.example` to `.env` and set the public Supabase project URL and publishable key before starting Expo. The app displays a configuration message when either value is missing. The starter menu fallback has been removed.
+
+## Build and deployment
+
+The web export is a static single-page app. Configure your host to serve `index.html` for routes such as `/admin/orders`.
+
+```bash
+npx expo export -p web
+```
+
+Deploy `dist/` to your static host. Set `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_KEY` in the host’s build environment before exporting.
+
+The EAS preview profile produces an installable Android APK. Configure the same public variables in the EAS preview environment before building.
+
+```bash
+eas env:create --environment preview --name EXPO_PUBLIC_SUPABASE_URL --value YOUR_PROJECT_URL --visibility plaintext
+eas env:create --environment preview --name EXPO_PUBLIC_SUPABASE_KEY --value YOUR_PUBLISHABLE_KEY --visibility plaintext
+eas build -p android --profile preview
+```
+
+The build and deployment links still need to be added after successful builds.
+
 ## Supabase setup
 
 1. Copy `.env.example` to `.env`.
@@ -54,6 +76,7 @@ npx expo start --tunnel
    - `supabase/migrations/012_payments_orders_analytics.sql`
    - `supabase/migrations/013_validate_payment_expiry.sql`
    - `supabase/migrations/014_full_seed.sql`
+   - `supabase/migrations/015_admin_home_content.sql`
 5. Checkout requires migrations `011` through `013`. The payment simulator uses `4242 4242 4242 4242` for success and `4000 0000 0000 0002` for a decline. Use a future expiry date; no CVV is collected. The database stores only the brand, last four digits, expiry and a `tok_test_` token. A last four of `0002` declines; other Luhn-valid test numbers succeed. This is not a real payment provider.
 6. Bootstrap the one owner account with a controlled SQL insert into `public.user_roles` after the account exists.
 
@@ -75,7 +98,16 @@ Core tables include profiles, user roles, categories, menu items, customisation 
 - Admin: Overview, Orders, Kitchen, Menu, Promotions, Analytics and Settings
 - Admin web route: `/admin`
 
+Admin analytics offers today, 7-day, 30-day and custom date ranges. The kitchen shows incoming, preparing and ready tickets. Menu editing includes categories, image uploads, availability and archiving. Promotions also manages scheduled home banners and specials. Restaurant settings include opening hours, logo and dining tables.
+
+Opening hours are stored for display and administration. The ordering switch controls whether orders are accepted. Automatic closure based on the schedule is not implemented.
+
 ## Design plan
+
+- Figma/design link — pending
+- Repository link — pending
+- Hosted admin link — pending
+- Android APK/demo link — pending
 
 SHISA uses Archivo for display/headings and DM Sans for body copy. The visual system combines warm cream surfaces, ember red actions, saffron accents and an editorial kitchen composition. Shared tokens live in `src/theme/tokens.ts`; customer and admin presentation remains separate.
 
