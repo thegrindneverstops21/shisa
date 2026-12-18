@@ -88,3 +88,25 @@ drop trigger if exists on_auth_user_created on auth.users;
 create trigger on_auth_user_created
 after insert on auth.users
 for each row execute function public.handle_new_user();
+
+-- Data API privileges are separate from RLS policies.
+grant usage on schema public to anon, authenticated, service_role;
+
+grant select on public.categories,
+  public.menu_items,
+  public.customization_groups,
+  public.customization_options,
+  public.option_dependencies,
+  public.restaurant_settings
+to anon;
+
+grant select, insert, update, delete on all tables in schema public to authenticated;
+grant all privileges on all tables in schema public to service_role;
+grant all privileges on all sequences in schema public to service_role;
+grant execute on function public.is_admin() to anon, authenticated, service_role;
+
+alter default privileges for role postgres in schema public
+grant all privileges on tables to service_role;
+
+alter default privileges for role postgres in schema public
+grant all privileges on sequences to service_role;
