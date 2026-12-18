@@ -5,14 +5,17 @@ SHISA is a premium South African flame-grill restaurant ordering product built w
 ## Features implemented
 
 - Guest menu browsing and search
-- Food detail and cart lines
+- Category filters, featured dishes, and food detail customisation
 - Persisted cart with quantity merging and removal
+- Guest favourites with account sync and profile editing
 - Fulfilment selection in checkout
 - Supabase authentication and customer profile
 - Server-side order creation with database pricing
-- Customer order history
-- Protected responsive admin overview, order management, kitchen display, menu CRUD, promotions and settings
-- Real order analytics
+- Test payment success and failure flow
+- Customer order history with live order and payment status refresh
+- Protected admin overview, transition-aware order management, and live kitchen display
+- Menu editing with categories, ingredients, featured status, customisation groups, option prices and dependencies
+- Configurable fulfilment settings, promotions and paid-order analytics
 - Light and dark themes
 
 ## Run locally
@@ -32,7 +35,20 @@ npx expo start --tunnel
    - `supabase/migrations/002_rls.sql`
    - `supabase/migrations/003_seed.sql`
    - `supabase/migrations/004_place_order.sql`
-4. Bootstrap the one owner account with a controlled SQL insert into `public.user_roles` after the account exists.
+   - `supabase/migrations/005_validate_order_customizations.sql`
+   - `supabase/migrations/006_menu_image_storage.sql`
+   - `supabase/migrations/007_profile_registration_metadata.sql`
+   - `supabase/migrations/008_api_privileges.sql`
+   - `supabase/migrations/009_test_payment_realtime.sql`
+   - `supabase/migrations/010_order_status_transitions.sql`
+   - `supabase/migrations/011_hardening.sql`
+   - `supabase/migrations/012_payments_orders_analytics.sql`
+5. The payment simulator uses `4242 4242 4242 4242` for success and `4000 0000 0000 0002` for a decline. Use a future expiry date; no CVV is collected. The database stores only the brand, last four digits, expiry and a `tok_test_` token. A last four of `0002` declines; other Luhn-valid test numbers succeed. This is not a real payment provider.
+6. Bootstrap the one owner account with a controlled SQL insert into `public.user_roles` after the account exists.
+
+The database payment API is added in Batch A. The saved-card checkout UI is Batch B; do not use the current checkout payment action between batches because Batch A disables the earlier client-selected payment result function.
+
+Copy `.env.assets.example` to `.env.assets.local` and fill its values locally. `OPENAI_API_KEY` is optional for future original image generation; the current menu photos use free-to-use stock images and do not need it. `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` are only for the image seeding script. Place the four licensed photos in `assets/images/menu/` using the filenames from `scripts/seed-menu-images.mjs`, then run `npm run seed:menu-images`. The script creates the public bucket if it is missing; apply migration `006_menu_image_storage.sql` to install the storage policies needed for admin image management. Image credits and license details are in `assets/images/menu/ATTRIBUTIONS.md`. `.env.assets.local` is git-ignored. Never put the service-role key in Expo's `.env`, an `EXPO_PUBLIC_` variable, app config or version control.
 
 Never add a service-role key or secret provider key to the app environment.
 
@@ -42,7 +58,7 @@ Core tables include profiles, user roles, categories, menu items, customisation 
 
 ## Navigation
 
-- Customer: Home, Menu, Orders and Profile
+- Customer: Home, Menu, Favourites, Orders and Profile
 - Admin: Overview, Orders, Kitchen, Menu, Promotions, Analytics and Settings
 - Admin web route: `/admin`
 
@@ -56,7 +72,9 @@ SHISA uses Archivo for display/headings and DM Sans for body copy. The visual sy
 - Guest favourites merge
 - Customisation limits and option dependencies
 - Guest checkout restore
-- Test payment states
+- Fulfilment availability and configured delivery fee
+- Test payment success, failure and idempotent retry
+- SQL order validation cases in `supabase/tests/place_order.sql` (run after migrations and seed)
 - Repricing and discount validation
 - Order persistence and realtime status
 - Admin role enforcement
