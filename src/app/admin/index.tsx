@@ -12,14 +12,16 @@ export default function AdminOverview() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("orders")
-        .select("total_cents,status,placed_at")
+        .select("total_cents,status,payment_status,placed_at")
         .neq("status", "cancelled")
         .neq("status", "rejected");
       if (error) throw error;
       const rows = data || [];
       return {
-        revenue: rows.reduce((sum, row) => sum + row.total_cents, 0),
+        revenue: rows.reduce((sum, row) => sum + (row.payment_status === "paid" ? row.total_cents : 0), 0),
         count: rows.length,
+        needsAcceptance: rows.filter((row) => row.status === "placed").length,
+        inKitchen: rows.filter((row) => ["accepted", "preparing", "ready", "out_for_delivery"].includes(row.status)).length,
       };
     },
   });
@@ -55,6 +57,8 @@ export default function AdminOverview() {
           value={formatCents(summary.data?.revenue || 0)}
         />
         <Metric label="Orders" value={String(summary.data?.count || 0)} />
+        <Metric label="Awaiting acceptance" value={String(summary.data?.needsAcceptance || 0)} />
+        <Metric label="In progress" value={String(summary.data?.inKitchen || 0)} />
       </View>
     </View>
   );
