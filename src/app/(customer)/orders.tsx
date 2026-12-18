@@ -1,4 +1,5 @@
-import { useQuery } from "@tanstack/react-query";
+import { useEffect } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Text, View } from "react-native";
 import { Screen } from "@/components/ui/Screen";
 import { useAuth } from "@/features/auth/AuthProvider";
@@ -10,6 +11,7 @@ type Order = {
   id: string;
   order_number: string;
   status: string;
+  payment_status: string;
   fulfilment: string;
   total_cents: number;
   placed_at: string;
@@ -19,19 +21,46 @@ export default function OrdersScreen() {
   const { session } = useAuth();
   const { mode, theme } = useTheme();
   const colors = theme.colors[mode];
+  const queryClient = useQueryClient();
   const orders = useQuery({
     queryKey: ["orders", session?.user.id],
     enabled: Boolean(session && isSupabaseConfigured),
     queryFn: async () => {
       const { data, error } = await supabase
         .from("orders")
-        .select("id,order_number,status,fulfilment,total_cents,placed_at")
+        .select(
+          "id,order_number,status,payment_status,fulfilment,total_cents,placed_at",
+        )
         .eq("customer_id", session?.user.id)
         .order("placed_at", { ascending: false });
       if (error) throw error;
       return data as Order[];
     },
   });
+
+  useEffect(() => {
+    if (!session || !isSupabaseConfigured) return;
+    const channel = supabase
+      .channel(`customer-orders-${session.user.id}`)
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "orders",
+          filter: `customer_id=eq.${session.user.id}`,
+        },
+        () => {
+          void queryClient.invalidateQueries({
+            queryKey: ["orders", session.user.id],
+          });
+        },
+      )
+      .subscribe();
+    return () => {
+      void supabase.removeChannel(channel);
+    };
+  }, [queryClient, session]);
 
   if (!session) {
     return (
@@ -102,7 +131,7 @@ export default function OrdersScreen() {
             </Text>
           </View>
           <Text style={{ color: colors.textMuted }}>
-            {order.status} · {order.fulfilment}
+            {order.status} · {order.fulfilment} · payment {order.payment_status}
           </Text>
         </View>
       ))}
