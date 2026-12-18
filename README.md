@@ -5,7 +5,10 @@ SHISA is a premium South African flame-grill restaurant ordering product built w
 ## Features implemented
 
 - Guest menu browsing and search
-- Category filters, featured dishes, and food detail customisation
+- Menu availability labels, category/search/availability filters and sorting
+- Quantity-aware food detail with rules-based customisation and a modal for complex dishes
+- Seven-category starter catalog with 18 dishes and server-seeded customisation choices
+- Home collections for editorial features, favourites, prior orders and items most ordered by the signed-in customer
 - Persisted cart with quantity merging and removal
 - Guest favourites with account sync and profile editing
 - Fulfilment selection in checkout
@@ -50,10 +53,13 @@ npx expo start --tunnel
    - `supabase/migrations/011_hardening.sql`
    - `supabase/migrations/012_payments_orders_analytics.sql`
    - `supabase/migrations/013_validate_payment_expiry.sql`
+   - `supabase/migrations/014_full_seed.sql`
 5. Checkout requires migrations `011` through `013`. The payment simulator uses `4242 4242 4242 4242` for success and `4000 0000 0000 0002` for a decline. Use a future expiry date; no CVV is collected. The database stores only the brand, last four digits, expiry and a `tok_test_` token. A last four of `0002` declines; other Luhn-valid test numbers succeed. This is not a real payment provider.
 6. Bootstrap the one owner account with a controlled SQL insert into `public.user_roles` after the account exists.
 
 Checkout validates the live cart before order creation, retrieves the authoritative total from the created order, and then invokes the payment simulator. An unpaid or ambiguous attempt keeps its order and cart available for retry. Successful payment clears the cart and checkout draft.
+
+Migration `014_full_seed.sql` adds an 18-dish starter catalog and rules-driven customisation choices. The design brief attached to this workspace did not include final menu copy or prices, so those values should be reconciled against the approved menu before launch. Four licensed menu photographs are currently in `assets/images/menu/`; the other seeded dishes intentionally have no image until approved assets are added to the public `menu-images` bucket.
 
 Copy `.env.assets.example` to `.env.assets.local` and fill its values locally. `OPENAI_API_KEY` is optional for future original image generation; the current menu photos use free-to-use stock images and do not need it. `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` are only for the image seeding script. Place the four licensed photos in `assets/images/menu/` using the filenames from `scripts/seed-menu-images.mjs`, then run `npm run seed:menu-images`. The script creates the public bucket if it is missing; apply migration `006_menu_image_storage.sql` to install the storage policies needed for admin image management. Image credits and license details are in `assets/images/menu/ATTRIBUTIONS.md`. `.env.assets.local` is git-ignored. Never put the service-role key in Expo's `.env`, an `EXPO_PUBLIC_` variable, app config or version control.
 
@@ -80,6 +86,9 @@ SHISA uses Archivo for display/headings and DM Sans for body copy. The visual sy
 - Saved address selection/removal and saved payment method display
 - Guest favourites merge
 - Customisation limits and option dependencies
+- Menu category/search/availability filters, sorting, quantity selection and modal customisation
+- 18-dish seed contents, image paths and image-bucket policies
+- Home personalized popularity rule, favourites collection and quick reorder
 - Guest checkout restore
 - Fulfilment availability and configured delivery fee
 - Test payment success, failure and idempotent retry

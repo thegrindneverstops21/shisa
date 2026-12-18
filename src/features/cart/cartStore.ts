@@ -10,13 +10,17 @@ type RemovedCartLine = {
   index: number;
 };
 
+type AddCartLineInput = { item: MenuItem; options: CustomizationOption[]; instructions: string; quantity: number };
+type UpdateCartLineInput = { key: string; options: CustomizationOption[]; instructions: string; quantity: number };
+
 type CartState = {
   lines: CartLine[];
   checkoutKey: string | null;
   locked: boolean;
   lastRemoved: RemovedCartLine | null;
   add: (item: MenuItem, options?: CustomizationOption[], instructions?: string) => boolean;
-  updateLine: (key: string, options: CustomizationOption[], instructions: string) => boolean;
+  addQuantity: (input: AddCartLineInput) => boolean;
+  updateLine: (input: UpdateCartLineInput) => boolean;
   setQuantity: (key: string, quantity: number) => void;
   remove: (key: string) => void;
   undoRemove: () => boolean;
@@ -33,6 +37,16 @@ function lineKey(itemId: string, optionIds: string[], instructions: string) {
   return `${itemId}:${[...optionIds].sort().join(",")}:${instructions.trim().toLowerCase()}`;
 }
 
+function addCartLine(lines: CartLine[], input: AddCartLineInput) {
+  if (input.quantity < 1 || input.quantity > MAX_CART_LINE_QUANTITY) return null;
+  const optionIds = input.options.map((option) => option.id);
+  const key = lineKey(input.item.id, optionIds, input.instructions);
+  const existing = lines.find((line) => line.key === key);
+  if ((existing?.quantity || 0) + input.quantity > MAX_CART_LINE_QUANTITY) return null;
+  if (!existing) return [...lines, { ...input, key, optionIds }];
+  return lines.map((line) => line.key === key ? { ...line, quantity: line.quantity + input.quantity } : line);
+}
+
 export const useCartStore = create<CartState>()(
   persist(
     (set, get) => ({
@@ -41,28 +55,27 @@ export const useCartStore = create<CartState>()(
       locked: false,
       lastRemoved: null,
       add: (item, options = [], instructions = "") => {
+        return get().addQuantity({ item, options, instructions, quantity: 1 });
+      },
+      addQuantity: (input) => {
         if (get().locked) return false;
-        const optionIds = options.map((option) => option.id);
-        const key = lineKey(item.id, optionIds, instructions);
-        const existing = get().lines.find((line) => line.key === key);
-        if (existing && existing.quantity >= MAX_CART_LINE_QUANTITY) return false;
-        const lines = existing
-          ? get().lines.map((line) => line.key === key ? { ...line, quantity: line.quantity + 1 } : line)
-          : [...get().lines, { key, item, quantity: 1, optionIds, options, instructions }];
+        const lines = addCartLine(get().lines, input);
+        if (!lines) return false;
         set({ lines });
         return true;
       },
-      updateLine: (key, options, instructions) => {
+      updateLine: ({ key, options, instructions, quantity }) => {
         if (get().locked) return false;
         const lines = get().lines;
         const line = lines.find((candidate) => candidate.key === key);
         if (!line) return false;
+        if (quantity < 1 || quantity > MAX_CART_LINE_QUANTITY) return false;
         const optionIds = options.map((option) => option.id);
         const nextKey = lineKey(line.item.id, optionIds, instructions);
         const duplicate = lines.find((candidate) => candidate.key !== key && candidate.key === nextKey);
-        const quantity = line.quantity + (duplicate?.quantity || 0);
-        if (quantity > MAX_CART_LINE_QUANTITY) return false;
-        const updated = { ...line, key: nextKey, quantity, optionIds, options, instructions };
+        const nextQuantity = quantity + (duplicate?.quantity || 0);
+        if (nextQuantity > MAX_CART_LINE_QUANTITY) return false;
+        const updated = { ...line, key: nextKey, quantity: nextQuantity, optionIds, options, instructions };
         const nextLines = lines.filter((candidate) => candidate.key !== key && candidate.key !== duplicate?.key);
         set({ lines: [...nextLines, updated] });
         return true;
