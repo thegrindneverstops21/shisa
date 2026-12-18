@@ -3,6 +3,15 @@ import { Pressable, ScrollView, Text, View } from "react-native";
 import { supabase } from "@/lib/supabase";
 import { useTheme } from "@/theme/ThemeProvider";
 
+function nextKitchenStatus(status: string, fulfilment: string) {
+  if (status === "placed") return "accepted";
+  if (status === "accepted") return "preparing";
+  if (status === "preparing") return "ready";
+  if (status === "ready") return fulfilment === "delivery" ? "out_for_delivery" : "completed";
+  if (status === "out_for_delivery") return "completed";
+  return null;
+}
+
 export default function KitchenDisplay() {
   const { mode, theme } = useTheme();
   const colors = theme.colors[mode];
@@ -15,7 +24,7 @@ export default function KitchenDisplay() {
         .select(
           "id,order_number,fulfilment,status,placed_at,special_instructions",
         )
-        .in("status", ["placed", "accepted", "preparing", "ready"])
+        .in("status", ["placed", "accepted", "preparing", "ready", "out_for_delivery"])
         .order("placed_at");
       if (error) throw error;
       return data || [];
@@ -90,13 +99,12 @@ export default function KitchenDisplay() {
               {order.special_instructions}
             </Text>
           ) : null}
-          <Pressable
-            onPress={() =>
-              updateStatus.mutate({
-                id: order.id,
-                status: order.status === "placed" ? "accepted" : "preparing",
-              })
-            }
+          {nextKitchenStatus(order.status, order.fulfilment) && <Pressable
+            disabled={updateStatus.isPending}
+            onPress={() => {
+              const status = nextKitchenStatus(order.status, order.fulfilment);
+              if (status) updateStatus.mutate({ id: order.id, status });
+            }}
             style={{
               backgroundColor: colors.primary,
               borderRadius: theme.radius.md,
@@ -110,26 +118,9 @@ export default function KitchenDisplay() {
                 fontFamily: "DMSans_600SemiBold",
               }}
             >
-              Advance ticket
+              {order.status === "ready" ? "Send for delivery / complete" : order.status === "out_for_delivery" ? "Mark completed" : "Advance ticket"}
             </Text>
-          </Pressable>
-          <Pressable
-            onPress={() =>
-              updateStatus.mutate({ id: order.id, status: "ready" })
-            }
-            style={{
-              backgroundColor: colors.accent,
-              borderRadius: theme.radius.md,
-              alignItems: "center",
-              padding: theme.spacing.md,
-            }}
-          >
-            <Text
-              style={{ color: colors.text, fontFamily: "DMSans_600SemiBold" }}
-            >
-              Mark ready
-            </Text>
-          </Pressable>
+          </Pressable>}
         </View>
       ))}
     </ScrollView>

@@ -1,12 +1,23 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { useState } from "react";
+import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { supabase } from "@/lib/supabase";
 import { formatCents } from "@/lib/format";
 import { useTheme } from "@/theme/ThemeProvider";
 
+function nextStatuses(status: string, fulfilment: string) {
+  if (status === "placed") return ["accepted", "rejected", "cancelled"];
+  if (status === "accepted") return ["preparing", "cancelled"];
+  if (status === "preparing") return ["ready", "cancelled"];
+  if (status === "ready") return fulfilment === "delivery" ? ["out_for_delivery", "cancelled"] : ["completed", "cancelled"];
+  if (status === "out_for_delivery") return ["completed", "cancelled"];
+  return [];
+}
+
 export default function AdminOrders() {
   const { mode, theme } = useTheme();
   const colors = theme.colors[mode];
+  const [reasons, setReasons] = useState<Record<string, string>>({});
   const queryClient = useQueryClient();
   const orders = useQuery({
     queryKey: ["admin-orders"],
@@ -20,8 +31,12 @@ export default function AdminOrders() {
     },
   });
   const updateStatus = useMutation({
-    mutationFn: async ({ id, status }: { id: string; status: string }) => {
-      const { error } = await supabase.from("orders").update({ status }).eq("id", id);
+    mutationFn: async ({ id, status, reason }: { id: string; status: string; reason: string }) => {
+      const requiresReason = status === "cancelled" || status === "rejected";
+      const { error } = await supabase.from("orders").update({
+        status,
+        cancellation_reason: requiresReason ? reason.trim() : null,
+      }).eq("id", id);
       if (error) throw error;
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["admin-orders"] }),
@@ -39,9 +54,18 @@ export default function AdminOrders() {
             <Text style={{ color: colors.primary, fontFamily: "DMSans_600SemiBold" }}>{formatCents(order.total_cents)}</Text>
           </View>
           <Text style={{ color: colors.textMuted }}>{order.fulfilment} · {order.payment_status} · {order.status}</Text>
+          {nextStatuses(order.status, order.fulfilment).some((status) => status === "cancelled" || status === "rejected") && (
+            <TextInput
+              value={reasons[order.id] || ""}
+              onChangeText={(reason) => setReasons((current) => ({ ...current, [order.id]: reason }))}
+              placeholder="Reason to reject or cancel"
+              placeholderTextColor={colors.textMuted}
+              style={{ color: colors.text, borderColor: colors.border, borderWidth: 1, borderRadius: theme.radius.md, padding: theme.spacing.md }}
+            />
+          )}
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: theme.spacing.sm }}>
-            {["accepted", "preparing", "ready", "completed", "cancelled"].map((status) => (
-              <Pressable key={status} onPress={() => updateStatus.mutate({ id: order.id, status })} style={{ borderRadius: theme.radius.pill, backgroundColor: colors.border, paddingHorizontal: theme.spacing.md, paddingVertical: theme.spacing.sm }}>
+            {nextStatuses(order.status, order.fulfilment).map((status) => (
+              <Pressable key={status} disabled={updateStatus.isPending || ((status === "cancelled" || status === "rejected") && !reasons[order.id]?.trim())} onPress={() => updateStatus.mutate({ id: order.id, status, reason: reasons[order.id] || "" })} style={{ borderRadius: theme.radius.pill, backgroundColor: colors.border, paddingHorizontal: theme.spacing.md, paddingVertical: theme.spacing.sm, opacity: (status === "cancelled" || status === "rejected") && !reasons[order.id]?.trim() ? 0.5 : 1 }}>
                 <Text style={{ color: colors.text }}>{status}</Text>
               </Pressable>
             ))}
