@@ -84,7 +84,7 @@ export default function AuthScreen() {
         });
         if (signInError) throw signInError;
       }
-      router.back();
+      router.replace("/checkout");
     } catch (caught) {
       setError(
         caught instanceof Error ? caught.message : "Authentication failed.",

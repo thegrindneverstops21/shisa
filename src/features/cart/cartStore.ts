@@ -13,6 +13,7 @@ type RemovedCartLine = {
 type CartState = {
   lines: CartLine[];
   checkoutKey: string | null;
+  locked: boolean;
   lastRemoved: RemovedCartLine | null;
   add: (item: MenuItem, options?: CustomizationOption[], instructions?: string) => boolean;
   updateLine: (key: string, options: CustomizationOption[], instructions: string) => boolean;
@@ -20,7 +21,8 @@ type CartState = {
   remove: (key: string) => void;
   undoRemove: () => boolean;
   getCheckoutKey: () => string;
-  clear: () => void;
+  clear: (resetCheckoutKey?: boolean) => void;
+  setLocked: (locked: boolean) => void;
 };
 
 function createCheckoutKey() {
@@ -36,8 +38,10 @@ export const useCartStore = create<CartState>()(
     (set, get) => ({
       lines: [],
       checkoutKey: null,
+      locked: false,
       lastRemoved: null,
       add: (item, options = [], instructions = "") => {
+        if (get().locked) return false;
         const optionIds = options.map((option) => option.id);
         const key = lineKey(item.id, optionIds, instructions);
         const existing = get().lines.find((line) => line.key === key);
@@ -45,10 +49,11 @@ export const useCartStore = create<CartState>()(
         const lines = existing
           ? get().lines.map((line) => line.key === key ? { ...line, quantity: line.quantity + 1 } : line)
           : [...get().lines, { key, item, quantity: 1, optionIds, options, instructions }];
-        set({ lines, checkoutKey: null });
+        set({ lines });
         return true;
       },
       updateLine: (key, options, instructions) => {
+        if (get().locked) return false;
         const lines = get().lines;
         const line = lines.find((candidate) => candidate.key === key);
         if (!line) return false;
@@ -59,10 +64,11 @@ export const useCartStore = create<CartState>()(
         if (quantity > MAX_CART_LINE_QUANTITY) return false;
         const updated = { ...line, key: nextKey, quantity, optionIds, options, instructions };
         const nextLines = lines.filter((candidate) => candidate.key !== key && candidate.key !== duplicate?.key);
-        set({ lines: [...nextLines, updated], checkoutKey: null });
+        set({ lines: [...nextLines, updated] });
         return true;
       },
       setQuantity: (key, quantity) => {
+        if (get().locked) return;
         if (quantity < 1) {
           const lines = get().lines;
           const index = lines.findIndex((line) => line.key === key);
@@ -70,25 +76,26 @@ export const useCartStore = create<CartState>()(
           set({
             lines: lines.filter((line) => line.key !== key),
             lastRemoved: { line: lines[index], index },
-            checkoutKey: null,
           });
           return;
         }
         const boundedQuantity = Math.min(Math.floor(quantity), MAX_CART_LINE_QUANTITY);
-        set({ lines: get().lines.map((line) => line.key === key ? { ...line, quantity: boundedQuantity } : line), checkoutKey: null });
+        set({ lines: get().lines.map((line) => line.key === key ? { ...line, quantity: boundedQuantity } : line) });
       },
       remove: (key) => {
+        if (get().locked) return;
         const lines = get().lines;
         const index = lines.findIndex((line) => line.key === key);
         if (index < 0) return;
-        set({ lines: lines.filter((line) => line.key !== key), lastRemoved: { line: lines[index], index }, checkoutKey: null });
+        set({ lines: lines.filter((line) => line.key !== key), lastRemoved: { line: lines[index], index } });
       },
       undoRemove: () => {
+        if (get().locked) return false;
         const { lines, lastRemoved } = get();
         if (!lastRemoved) return false;
         const existing = lines.find((line) => line.key === lastRemoved.line.key);
         if (existing && existing.quantity + lastRemoved.line.quantity > MAX_CART_LINE_QUANTITY) return false;
-        set({ lines: restoreRemovedLine(lines, lastRemoved), lastRemoved: null, checkoutKey: null });
+        set({ lines: restoreRemovedLine(lines, lastRemoved), lastRemoved: null });
         return true;
       },
       getCheckoutKey: () => {
@@ -96,7 +103,11 @@ export const useCartStore = create<CartState>()(
         set({ checkoutKey });
         return checkoutKey;
       },
-      clear: () => set({ lines: [], lastRemoved: null, checkoutKey: null }),
+      clear: (resetCheckoutKey = false) => set((state) => ({
+        lines: [], lastRemoved: null, locked: false,
+        checkoutKey: resetCheckoutKey ? null : state.checkoutKey,
+      })),
+      setLocked: (locked) => set({ locked }),
     }),
     { name: "shisa-cart", storage: createJSONStorage(() => AsyncStorage) },
   ),

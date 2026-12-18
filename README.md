@@ -9,6 +9,9 @@ SHISA is a premium South African flame-grill restaurant ordering product built w
 - Persisted cart with quantity merging and removal
 - Guest favourites with account sync and profile editing
 - Fulfilment selection in checkout
+- Cart revalidation against current menu availability and customisation rules
+- Persisted checkout progress, promotion entry and saved test payment methods
+- Server-priced order review with retry-safe test payment processing
 - Supabase authentication and customer profile
 - Server-side order creation with database pricing
 - Test payment success and failure flow
@@ -43,10 +46,11 @@ npx expo start --tunnel
    - `supabase/migrations/010_order_status_transitions.sql`
    - `supabase/migrations/011_hardening.sql`
    - `supabase/migrations/012_payments_orders_analytics.sql`
-5. The payment simulator uses `4242 4242 4242 4242` for success and `4000 0000 0000 0002` for a decline. Use a future expiry date; no CVV is collected. The database stores only the brand, last four digits, expiry and a `tok_test_` token. A last four of `0002` declines; other Luhn-valid test numbers succeed. This is not a real payment provider.
+   - `supabase/migrations/013_validate_payment_expiry.sql`
+5. Checkout requires migrations `011` through `013`. The payment simulator uses `4242 4242 4242 4242` for success and `4000 0000 0000 0002` for a decline. Use a future expiry date; no CVV is collected. The database stores only the brand, last four digits, expiry and a `tok_test_` token. A last four of `0002` declines; other Luhn-valid test numbers succeed. This is not a real payment provider.
 6. Bootstrap the one owner account with a controlled SQL insert into `public.user_roles` after the account exists.
 
-The database payment API is added in Batch A. The saved-card checkout UI is Batch B; do not use the current checkout payment action between batches because Batch A disables the earlier client-selected payment result function.
+Checkout validates the live cart before order creation, retrieves the authoritative total from the created order, and then invokes the payment simulator. An unpaid or ambiguous attempt keeps its order and cart available for retry. Successful payment clears the cart and checkout draft.
 
 Copy `.env.assets.example` to `.env.assets.local` and fill its values locally. `OPENAI_API_KEY` is optional for future original image generation; the current menu photos use free-to-use stock images and do not need it. `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` are only for the image seeding script. Place the four licensed photos in `assets/images/menu/` using the filenames from `scripts/seed-menu-images.mjs`, then run `npm run seed:menu-images`. The script creates the public bucket if it is missing; apply migration `006_menu_image_storage.sql` to install the storage policies needed for admin image management. Image credits and license details are in `assets/images/menu/ATTRIBUTIONS.md`. `.env.assets.local` is git-ignored. Never put the service-role key in Expo's `.env`, an `EXPO_PUBLIC_` variable, app config or version control.
 

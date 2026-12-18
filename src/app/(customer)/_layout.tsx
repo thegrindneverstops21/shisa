@@ -1,6 +1,7 @@
 import { Tabs, useRouter } from "expo-router";
 import { ShoppingBag, Home, ListFilter, UserRound, Heart } from "lucide-react-native";
 import { Pressable, Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useCartStore } from "@/features/cart/cartStore";
 import { useTheme } from "@/theme/ThemeProvider";
 
@@ -10,6 +11,8 @@ export default function CustomerLayout() {
   const count = lines.reduce((sum, line) => sum + line.quantity, 0);
   const { mode, theme } = useTheme();
   const colors = theme.colors[mode];
+  const insets = useSafeAreaInsets();
+  const tabBarHeight = theme.spacing.xxl + theme.spacing.xl + insets.bottom;
 
   return (
     <View style={{ flex: 1 }}>
@@ -19,6 +22,9 @@ export default function CustomerLayout() {
           tabBarActiveTintColor: colors.primary,
           tabBarInactiveTintColor: colors.textMuted,
           tabBarStyle: {
+            height: tabBarHeight,
+            paddingTop: theme.spacing.xs,
+            paddingBottom: insets.bottom,
             backgroundColor: colors.surface,
             borderTopColor: colors.border,
           },
@@ -67,7 +73,7 @@ export default function CustomerLayout() {
           style={{
             position: "absolute",
             right: theme.spacing.lg,
-            bottom: 78,
+            bottom: tabBarHeight + theme.spacing.sm,
             minWidth: 124,
             minHeight: 48,
             borderRadius: theme.radius.pill,
