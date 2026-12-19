@@ -4,6 +4,7 @@ import { useRouter } from "expo-router";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Screen } from "@/components/ui/Screen";
 import { MenuItemCard } from "@/components/menu/MenuItemCard";
+import { HomeHighlights } from "@/components/menu/HomeHighlights";
 import { PrimaryButton } from "@/components/ui/PrimaryButton";
 import { useAuth } from "@/features/auth/AuthProvider";
 import { useFavorites } from "@/features/favorites/useFavorites";
@@ -37,6 +38,7 @@ export default function HomeScreen() {
       <Text style={{ color: colors.primaryText, fontFamily: theme.typography.display, fontSize: theme.spacing.xxl, maxWidth: theme.spacing.xxl * 9 }}>Fire. Flavor. No apologies.</Text>
       <Pressable onPress={() => router.push("/(customer)/menu")} style={{ alignSelf: "flex-start", backgroundColor: colors.accent, borderRadius: theme.radius.pill, paddingHorizontal: theme.spacing.lg, paddingVertical: theme.spacing.sm }}><Text style={{ color: colors.text, fontFamily: theme.typography.heading }}>Browse the menu</Text></Pressable>
     </View>
+    <HomeHighlights />
     <View style={{ gap: theme.spacing.xs }}><Text style={sectionStyle(theme, colors.text)}>Find your flame</Text><Text style={{ color: colors.textMuted }}>Straight from the grill, made for your table.</Text></View>
     <View style={{ flexDirection: "row", flexWrap: "wrap", gap: theme.spacing.sm }}>{categories.map((category) => <Pressable key={category.id} onPress={() => router.push({ pathname: "/(customer)/menu", params: { category: category.slug } })} style={{ paddingHorizontal: theme.spacing.md, paddingVertical: theme.spacing.sm, borderRadius: theme.radius.pill, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface }}><Text style={{ color: colors.text, fontFamily: theme.typography.heading }}>{category.name}</Text></Pressable>)}</View>
     {menu.isLoading && <Text style={{ color: colors.textMuted }}>Loading menu…</Text>}

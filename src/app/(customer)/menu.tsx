@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import type { PropsWithChildren } from "react";
 import { useLocalSearchParams } from "expo-router";
 import { Text, View } from "react-native";
@@ -21,13 +21,14 @@ const sortOptions: { label: string; value: SortMode }[] = [
 
 export default function MenuScreen() {
   const [search, setSearch] = useState("");
-  const [categorySlug, setCategorySlug] = useState<string | null>(null);
+  const [categoryChoice, setCategoryChoice] = useState<{ route: string | undefined; value: string | null } | null>(null);
   const [availability, setAvailability] = useState<AvailabilityFilter>("all");
   const [sort, setSort] = useState<SortMode>("featured");
   const { mode, theme } = useTheme(); const colors = theme.colors[mode];
   const menu = useQuery({ queryKey: ["menu"], queryFn: getMenuItems });
   const params = useLocalSearchParams<{ category?: string }>();
-  useEffect(() => { if (params.category) setCategorySlug(params.category); }, [params.category]);
+  const categorySlug = categoryChoice?.route === params.category ? categoryChoice?.value ?? null : params.category || null;
+  const setCategorySlug = (value: string | null) => setCategoryChoice({ route: params.category, value });
   const categories = useMemo(() => categoryOptions(menu.data || []), [menu.data]);
   const filtered = useMemo(() => filterAndSortMenu({ items: menu.data || [], search, categorySlug, availability, sort }), [availability, categorySlug, menu.data, search, sort]);
 

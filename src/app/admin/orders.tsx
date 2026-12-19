@@ -24,7 +24,7 @@ export default function AdminOrders() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("orders")
-        .select("id,order_number,customer_id,status,payment_status,fulfilment,total_cents,placed_at,order_items(item_name_snapshot,quantity)")
+        .select("id,order_number,customer_id,customer_name,customer_phone,status,payment_status,fulfilment,total_cents,placed_at,special_instructions,order_items(item_name_snapshot,quantity,instructions_snapshot,order_item_options(option_name_snapshot))")
         .order("placed_at", { ascending: false });
       if (error) throw error;
       return data || [];
@@ -61,8 +61,15 @@ export default function AdminOrders() {
             <Text style={{ color: colors.primary, fontFamily: "DMSans_600SemiBold" }}>{formatCents(order.total_cents)}</Text>
           </View>
           <Text style={{ color: colors.textMuted }}>{order.fulfilment} · {order.payment_status} · {order.status}</Text>
+          <Text style={{ color: colors.text }}>{order.customer_name || "Customer"}{order.customer_phone ? ` · ${order.customer_phone}` : ""}</Text>
+          <Text style={{ color: colors.textMuted }}>{new Date(order.placed_at).toLocaleString()}</Text>
+          {order.special_instructions && <Text style={{ color: colors.textMuted }}>{order.special_instructions}</Text>}
           {order.order_items?.map((item, index) => (
-            <Text key={`${order.id}-item-${index}`} style={{ color: colors.textMuted }}>{item.quantity} × {item.item_name_snapshot}</Text>
+            <View key={`${order.id}-item-${index}`}>
+              <Text style={{ color: colors.text }}>{item.quantity} × {item.item_name_snapshot}</Text>
+              {item.order_item_options?.map((option, optionIndex) => <Text key={optionIndex} style={{ color: colors.textMuted }}>• {option.option_name_snapshot}</Text>)}
+              {item.instructions_snapshot && <Text style={{ color: colors.textMuted }}>{item.instructions_snapshot}</Text>}
+            </View>
           ))}
           {nextStatuses(order.status, order.fulfilment).some((status) => status === "cancelled" || status === "rejected") && (
             <TextInput

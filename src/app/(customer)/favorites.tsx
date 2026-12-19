@@ -12,7 +12,13 @@ import { PrimaryButton } from "@/components/ui/PrimaryButton";
 
 export default function FavoritesScreen() {
   const { session } = useAuth();
-  const { ids, isLoading: favoritesLoading, isError: favoritesError, syncError, retrySync } = useFavorites();
+  const {
+    ids,
+    isLoading: favoritesLoading,
+    isError: favoritesError,
+    syncError,
+    retrySync,
+  } = useFavorites();
   const menu = useQuery({ queryKey: ["menu"], queryFn: getMenuItems });
   const { mode, theme } = useTheme();
   const colors = theme.colors[mode];
@@ -24,21 +30,50 @@ export default function FavoritesScreen() {
 
   return (
     <Screen>
-      <Text style={{ color: colors.text, fontFamily: "Archivo_700Bold", fontSize: 30 }}>Favourites</Text>
-      {!session && <Text style={{ color: colors.textMuted }}>Saved on this device. Sign in to keep them with your account.</Text>}
-      {session && !isSupabaseConfigured && <Text style={{ color: colors.danger }}>Connect Supabase to load account favourites.</Text>}
-      {loading && <Text style={{ color: colors.textMuted }}>Loading favourites...</Text>}
-      {(menu.isError || favoritesError) && <Text style={{ color: colors.danger }}>Could not load all favourites.</Text>}
+      <Text
+        style={{
+          color: colors.text,
+          fontFamily: "Archivo_700Bold",
+          fontSize: 30,
+        }}
+      >
+        Favourites
+      </Text>
+      {!session && (
+        <Text style={{ color: colors.textMuted }}>
+          Saved on this device. Sign in to keep them with your account.
+        </Text>
+      )}
+      {session && !isSupabaseConfigured && (
+        <Text style={{ color: colors.danger }}>
+          Connect Supabase to load account favourites.
+        </Text>
+      )}
+      {loading && (
+        <Text style={{ color: colors.textMuted }}>Loading favourites...</Text>
+      )}
+      {(menu.isError || favoritesError) && (
+        <Text style={{ color: colors.danger }}>
+          Could not load all favourites.
+        </Text>
+      )}
       {syncError && (
         <View>
-          <Text style={{ color: colors.danger }}>Guest favourites are still saved here, but have not synced to your account.</Text>
+          <Text style={{ color: colors.danger }}>
+            Guest favourites are still saved here, but have not synced to your
+            account.
+          </Text>
           <PrimaryButton label="Retry sync" onPress={retrySync} />
         </View>
       )}
       {!loading && !menu.isError && !favoritesError && items.length === 0 && (
-        <Text style={{ color: colors.textMuted }}>Tap the heart on a dish to save it here.</Text>
+        <Text style={{ color: colors.textMuted }}>
+          Tap the heart on a dish to save it here.
+        </Text>
       )}
-      {items.map((item) => <MenuItemCard key={item.id} item={item} />)}
+      {items.map((item) => (
+        <MenuItemCard key={item.id} item={item} />
+      ))}
     </Screen>
   );
 }

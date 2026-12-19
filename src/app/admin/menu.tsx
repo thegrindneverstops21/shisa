@@ -1,10 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { supabase } from "@/lib/supabase";
 import { formatCents } from "@/lib/format";
 import { useTheme } from "@/theme/ThemeProvider";
 import { MenuCustomizations } from "@/components/admin/MenuCustomizations";
+import { CategoryEditor, MenuImageEditor } from "@/components/admin/MenuManagementExtras";
 
 export default function AdminMenu() {
   const { mode, theme } = useTheme();
@@ -31,7 +32,7 @@ export default function AdminMenu() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("menu_items")
-        .select("id,name,description,ingredients,price_cents,is_available,is_featured,category_id")
+        .select("id,name,description,ingredients,price_cents,is_available,is_featured,is_archived,category_id")
         .order("sort_order");
       if (error) throw error;
       return data || [];
@@ -73,33 +74,43 @@ export default function AdminMenu() {
         caught instanceof Error ? caught.message : "Could not add item.",
       ),
   });
-  useEffect(() => {
-    if (!editingId) return;
-    const item = items.data?.find((candidate) => candidate.id === editingId);
-    if (!item) return;
+  const editItem = (item: NonNullable<typeof items.data>[number]) => {
+    setEditingId(item.id);
     setName(item.name);
     setDescription(item.description || "");
     setIngredients((item.ingredients || []).join(", "));
     setPrice((item.price_cents / 100).toFixed(2));
     setCategoryId(item.category_id);
     setFeatured(item.is_featured);
-  }, [editingId, items.data]);
+  };
   const toggleItem = useMutation({
     mutationFn: async ({
       id,
-      isAvailable,
+      isArchived,
     }: {
       id: string;
-      isAvailable: boolean;
+      isArchived: boolean;
     }) => {
       const { error } = await supabase
         .from("menu_items")
-        .update({ is_available: !isAvailable })
+        .update({ is_archived: isArchived })
         .eq("id", id);
       if (error) throw error;
     },
-    onSuccess: () =>
-      queryClient.invalidateQueries({ queryKey: ["admin-menu"] }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["admin-menu"] });
+      void queryClient.invalidateQueries({ queryKey: ["menu"] });
+    },
+  });
+  const availability = useMutation({
+    mutationFn: async (input: { id: string; available: boolean }) => {
+      const { error } = await supabase.from("menu_items").update({ is_available: input.available }).eq("id", input.id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["admin-menu"] });
+      void queryClient.invalidateQueries({ queryKey: ["menu"] });
+    },
   });
 
   return (
@@ -206,7 +217,11 @@ export default function AdminMenu() {
           </Pressable>
         )}
       </View>
+      {editingId && <MenuImageEditor itemId={editingId} />}
       {editingId && <MenuCustomizations menuItemId={editingId} />}
+      <CategoryEditor />
+      {toggleItem.isError && <Text style={{ color: colors.danger }}>Could not change the dish archive status.</Text>}
+      {availability.isError && <Text style={{ color: colors.danger }}>Could not change dish availability.</Text>}
       {items.isLoading && (
         <Text style={{ color: colors.textMuted }}>Loading menu...</Text>
       )}
@@ -237,11 +252,11 @@ export default function AdminMenu() {
             </Text>
             <Text style={{ color: colors.textMuted }}>
               {formatCents(item.price_cents)} ·{" "}
-              {item.is_available ? "Available" : "Unavailable"}
+              {item.is_archived ? "Archived" : item.is_available ? "Available" : "Unavailable"}
             </Text>
           </View>
           <Pressable
-            onPress={() => setEditingId(item.id)}
+            onPress={() => editItem(item)}
             style={{
               backgroundColor: colors.border,
               borderRadius: theme.radius.pill,
@@ -252,9 +267,12 @@ export default function AdminMenu() {
           >
             <Text style={{ color: colors.text }}>Edit</Text>
           </Pressable>
+          {!item.is_archived && <Pressable disabled={availability.isPending} onPress={() => availability.mutate({ id: item.id, available: !item.is_available })} style={{ marginRight: theme.spacing.sm }}>
+            <Text style={{ color: colors.primary }}>{item.is_available ? "Pause" : "Enable"}</Text>
+          </Pressable>}
           <Pressable
             onPress={() =>
-              toggleItem.mutate({ id: item.id, isAvailable: item.is_available })
+              toggleItem.mutate({ id: item.id, isArchived: !item.is_archived })
             }
             style={{
               backgroundColor: colors.border,
@@ -264,7 +282,7 @@ export default function AdminMenu() {
             }}
           >
             <Text style={{ color: colors.text }}>
-              {item.is_available ? "Archive" : "Restore"}
+              {item.is_archived ? "Restore" : "Archive"}
             </Text>
           </Pressable>
         </View>

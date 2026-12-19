@@ -35,6 +35,8 @@ export default function FoodDetailScreen() {
   useEffect(() => {
     if (!editLine || !groups.data) return;
     const optionIds = new Set(editLine.optionIds);
+    // Restore the saved draft after its asynchronous customization data arrives.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setSelected(Object.fromEntries(groups.data.map((group) => [group.id, group.options.filter((option) => optionIds.has(option.id)).map((option) => option.id)])));
     setInstructions(editLine.instructions);
     setQuantity(editLine.quantity);

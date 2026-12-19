@@ -55,7 +55,7 @@ eas env:create --environment preview --name EXPO_PUBLIC_SUPABASE_KEY --value YOU
 eas build -p android --profile preview
 ```
 
-The build and deployment links still need to be added after successful builds.
+The local web export is in `artifacts/web/`. It was built without public Supabase environment values and displays the configuration screen until rebuilt with those values. It is unsuitable for deployment in its current form. An Android preview requires an authenticated Expo account.
 
 ## Supabase setup
 
@@ -105,13 +105,22 @@ Opening hours are stored for display and administration. The ordering switch con
 ## Design plan
 
 - Figma/design link — pending
-- Repository link — pending
+- [Repository](https://github.com/thegrindneverstops21/shisa)
 - Hosted admin link — pending
 - Android APK/demo link — pending
 
 SHISA uses Archivo for display/headings and DM Sans for body copy. The visual system combines warm cream surfaces, ember red actions, saffron accents and an editorial kitchen composition. Shared tokens live in `src/theme/tokens.ts`; customer and admin presentation remains separate.
 
 ## Submission verification backlog
+
+### Submission status
+
+- TypeScript compilation passed before the final verification sprint.
+- The static web export completed locally without Supabase configuration.
+- ESLint reported 4 errors and 11 warnings. The errors include synchronous state updates in effects.
+- The EAS preview build could not start because no Expo account was signed in.
+- Device testing, live checkout, deployed admin verification and end-to-end testing remain pending.
+- Opening hours are saved for administration. Automatic closure based on the schedule is not implemented.
 
 - Registration/login and profile updates
 - Email confirmation and email change confirmation
