@@ -55,7 +55,7 @@ eas env:create --environment preview --name EXPO_PUBLIC_SUPABASE_KEY --value YOU
 eas build -p android --profile preview
 ```
 
-The local web export is in `artifacts/web/`. It was built without public Supabase environment values and displays the configuration screen until rebuilt with those values. It is unsuitable for deployment in its current form. An Android preview requires an authenticated Expo account.
+The local web export is in `artifacts/web/` and its archive is `artifacts/shisa-web-unconfigured.zip`. It was built without public Supabase environment values and displays the configuration screen until rebuilt with those values. It is unsuitable for deployment in its current form. An Android preview requires an authenticated Expo account.
 
 ## Supabase setup
 
@@ -115,9 +115,9 @@ SHISA uses Archivo for display/headings and DM Sans for body copy. The visual sy
 
 ### Submission status
 
-- TypeScript compilation passed before the final verification sprint.
+- `npx tsc --noEmit` passed.
 - The static web export completed locally without Supabase configuration.
-- ESLint reported 4 errors and 11 warnings. The errors include synchronous state updates in effects.
+- Final ESLint check reported 1 error and 11 warnings. The remaining error is `react-hooks/set-state-in-effect` in `src/app/admin/_layout.tsx`.
 - The EAS preview build could not start because no Expo account was signed in.
 - Device testing, live checkout, deployed admin verification and end-to-end testing remain pending.
 - Opening hours are saved for administration. Automatic closure based on the schedule is not implemented.
