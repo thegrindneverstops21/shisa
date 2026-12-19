@@ -108,6 +108,7 @@ Opening hours are stored for display and administration. The ordering switch con
 - [Repository](https://github.com/thegrindneverstops21/shisa)
 - Hosted admin link — pending
 - Android APK/demo link — pending
+- Google Drive submission link — pending
 
 SHISA uses Archivo for display/headings and DM Sans for body copy. The visual system combines warm cream surfaces, ember red actions, saffron accents and an editorial kitchen composition. Shared tokens live in `src/theme/tokens.ts`; customer and admin presentation remains separate.
 
